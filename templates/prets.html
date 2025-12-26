@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+    <div><h1 class="text-3xl font-black text-slate-900 uppercase tracking-tight">Gestion des Prêts</h1><p class="text-slate-500 font-bold text-xs mt-1 uppercase tracking-wide">Suivi des sorties & retours</p></div>
+    <div class="flex gap-3">
+        <a href="{{ url_for('export_prets') }}" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-3 rounded-xl font-black text-xs uppercase shadow-lg flex items-center gap-2"><i data-lucide="download"></i> Export</a>
+        <button onclick="document.getElementById('importPretModal').classList.remove('hidden')" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-3 rounded-xl font-black text-xs uppercase shadow-lg flex items-center gap-2"><i data-lucide="upload"></i> Import</button>
+        <div class="relative"><input type="text" id="searchInput" onkeyup="filterTable()" placeholder="Rechercher..." class="pl-10 pr-4 py-3 rounded-xl border border-slate-200 text-sm font-bold w-64 focus:outline-none focus:ring-2 focus:ring-blue-500"><i data-lucide="search" class="w-4 h-4 absolute left-3 top-3.5 text-slate-400"></i></div>
+        <button onclick="document.getElementById('newPretForm').classList.toggle('hidden')" class="bg-slate-900 hover:bg-slate-700 text-white px-6 py-3 rounded-xl font-black text-xs uppercase tracking-widest shadow-lg transition flex items-center gap-2"><i data-lucide="plus"></i> Nouveau Prêt</button>
+    </div>
+</div>
+
+<!-- Modal Import Prets -->
+<div id="importPretModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center backdrop-blur-sm">
+    <div class="bg-white p-8 rounded-2xl w-full max-w-lg m-4 shadow-2xl relative">
+        <button onclick="document.getElementById('importPretModal').classList.add('hidden')" class="absolute top-4 right-4 text-slate-400"><i data-lucide="x"></i></button>
+        <h3 class="font-black text-xl mb-4 uppercase">Importer Prêts (Excel)</h3>
+        <p class="text-xs text-slate-500 mb-6 font-bold">Colonnes : SN (Obligatoire), Nom, Prenom, Service, Date_Sortie, Date_Retour_Prevue.</p>
+        <form action="{{ url_for('import_prets') }}" method="POST" enctype="multipart/form-data">
+            <input type="file" name="file" accept=".xlsx" class="w-full border border-slate-200 p-2 rounded-lg text-sm mb-4">
+            <button class="w-full bg-blue-600 text-white font-black py-3 rounded-xl uppercase text-xs">Lancer l'import</button>
+        </form>
+    </div>
+</div>
+
+<div id="newPretForm" class="hidden bg-white p-8 rounded-3xl shadow-xl border border-blue-100 mb-8 relative">
+    <div class="absolute top-4 right-4 cursor-pointer text-slate-400 hover:text-slate-600" onclick="document.getElementById('newPretForm').classList.add('hidden')"><i data-lucide="x"></i></div>
+    <h3 class="text-lg font-black text-slate-900 uppercase mb-6 flex items-center gap-2"><i data-lucide="file-text" class="text-blue-600"></i> Fiche de Prêt</h3>
+    <form method="POST">
+        <input type="hidden" name="action_pret" value="1">
+        <div class="mb-4 bg-blue-50 p-3 rounded-lg border border-blue-100">
+            <label class="label-tiny text-blue-600">Date Sortie (Optionnel)</label>
+            <input type="datetime-local" name="custom_date_sortie" class="input-field bg-white">
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+            <div class="space-y-3"><p class="label-tiny text-blue-500">L'Emprunteur</p><div class="grid grid-cols-2 gap-2"><input type="text" name="nom" placeholder="Nom" class="input-field" required><input type="text" name="prenom" placeholder="Prénom" class="input-field" required></div>
+                <select name="service" class="input-field" required><option value="" disabled selected>Service...</option><option value="Accueil">Accueil</option><option value="Archipelle">Archipelle</option><option value="Cellule Parcours">Cellule Parcours</option><option value="CSD">CSD</option><option value="DAF">DAF</option><option value="DG">DG</option><option value="DRH">DRH</option><option value="EAM Draveil">EAM Draveil</option><option value="ESAT">ESAT</option><option value="Espace Loisirs">Espace Loisirs</option><option value="FH">FH</option><option value="FJ">FJ</option><option value="FV">FV</option><option value="Gite">Gite</option><option value="IME Corbeil">IME Corbeil</option><option value="Informatique">Informatique</option><option value="Magasin">Magasin</option><option value="MAS">MAS</option><option value="MAS Externat">MAS Externat</option><option value="MAS Inclusive">MAS Inclusive</option><option value="Patrimoine">Patrimoine</option><option value="Qualite">Qualite</option><option value="SACAT">SACAT</option><option value="SAMSAH">SAMSAH</option><option value="SAVIE">SAVIE</option><option value="Sécurité Incendie">Sécurité Incendie</option><option value="SESSAD Corbeil">SESSAD Corbeil</option><option value="SESSAD Créteil">SESSAD Créteil</option><option value="SESSAD TSA">SESSAD TSA</option><option value="SG">SG</option><option value="SRU">SRU</option><option value="Syndicat">Syndicat</option><option value="Technique">Technique</option><option value="TKITOI">TKITOI</option><option value="UEEA">UEEA</option><option value="UEMA">UEMA</option></select>
+                <input type="text" name="fonction" placeholder="Fonction" class="input-field"><div class="grid grid-cols-2 gap-2"><input type="text" name="tel" placeholder="Tél" class="input-field"><input type="email" name="mail" placeholder="Email" class="input-field"></div></div>
+            <div class="space-y-3"><p class="label-tiny text-blue-500">Matériel</p><select name="materiel_id" class="input-field bg-blue-50 border-blue-200" required><option disabled selected>Choisir dispo...</option>{% for m in materiels %}<option value="{{ m.id }}">{{ m.categorie }} - {{ m.modele }} ({{ m.sn }})</option>{% endfor %}</select><div class="bg-slate-50 p-3 rounded-lg border border-slate-200"><p class="label-tiny">Type</p><div class="flex gap-4 mb-2"><label class="flex items-center gap-2 text-xs font-bold"><input type="radio" name="type_pret" value="Longue durée" checked onclick="toggleDate(false)"> Longue</label><label class="flex items-center gap-2 text-xs font-bold"><input type="radio" name="type_pret" value="Court terme" onclick="toggleDate(true)"> Court</label></div><input id="date_div" type="date" name="date_retour_prevue" class="input-field text-xs hidden"></div><div class="bg-slate-50 p-3 rounded-lg border border-slate-200"><p class="label-tiny">Accessoires</p><div class="grid grid-cols-2 gap-2 text-xs font-bold text-slate-700"><label><input type="checkbox" name="accessoires" value="Chargeur"> Chargeur</label><label><input type="checkbox" name="accessoires" value="Sacoche"> Sacoche</label></div></div></div>
+            <div class="space-y-3"><p class="label-tiny text-blue-500">État Départ</p><div class="space-y-2"><div class="flex justify-between items-center bg-slate-50 p-2 rounded border"><span class="text-xs font-bold">Écran</span><select name="etat_ecran" class="bg-white border p-1 rounded text-xs font-bold"><option>Bon</option><option>Moyen</option></select></div><div class="flex justify-between items-center bg-slate-50 p-2 rounded border"><span class="text-xs font-bold">Clavier</span><select name="etat_clavier" class="bg-white border p-1 rounded text-xs font-bold"><option>Bon</option><option>Moyen</option></select></div><div class="flex justify-between items-center bg-slate-50 p-2 rounded border"><span class="text-xs font-bold">Coque</span><select name="etat_coque" class="bg-white border p-1 rounded text-xs font-bold"><option>Bon</option><option>Moyen</option></select></div></div></div>
+        </div>
+        <button type="submit" class="w-full bg-slate-900 text-white font-black py-4 rounded-2xl hover:bg-emerald-600 transition text-xs uppercase tracking-[0.2em]">Valider Sortie</button>
+    </form>
+</div>
+
+<div class="flex gap-2 mb-4">
+    <button onclick="filterStatus('all')" class="filter-btn active bg-slate-900 text-white px-4 py-2 rounded-lg text-xs font-bold uppercase">Tout</button>
+    <button onclick="filterStatus('En cours')" class="filter-btn bg-white text-slate-500 hover:bg-slate-100 px-4 py-2 rounded-lg text-xs font-bold uppercase border border-slate-200">En cours</button>
+    <button onclick="filterStatus('Terminé')" class="filter-btn bg-white text-slate-500 hover:bg-slate-100 px-4 py-2 rounded-lg text-xs font-bold uppercase border border-slate-200">Terminés</button>
+</div>
+
+<div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="min-w-full text-left" id="pretsTable">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 font-black uppercase text-[10px] tracking-wider"><tr><th class="px-6 py-4">Sortie</th><th class="px-6 py-4">Emprunteur</th><th class="px-6 py-4">Matériel</th><th class="px-6 py-4">État</th><th class="px-6 py-4">Retour</th><th class="px-6 py-4 text-right">Action</th></tr></thead>
+            <tbody class="divide-y divide-slate-100 text-sm">
+                {% for pret in prets %}
+                <tr class="pret-row hover:bg-slate-50 transition group" data-status="{{ pret.statut_dossier }}">
+                    <td class="px-6 py-4"><div class="font-mono font-bold text-slate-600">{{ pret.date_sortie.strftime('%d/%m/%Y') }}</div><div class="text-[9px] text-blue-400 font-bold mt-1">Tech: {{ pret.technicien.fullname if pret.technicien else '?' }}</div></td>
+                    <td class="px-6 py-4"><div class="font-black text-slate-900 uppercase">{{ pret.nom_emprunteur }} {{ pret.prenom_emprunteur }}</div><div class="text-[10px] font-bold text-slate-500">{{ pret.service_emprunteur }}</div></td>
+                    <td class="px-6 py-4"><div class="font-bold text-blue-600">{{ pret.materiel.modele }}</div><div class="text-[10px] font-mono text-slate-400">SN: {{ pret.materiel.sn }}</div></td>
+                    <td class="px-6 py-4"><div class="flex gap-1 text-[9px] uppercase font-bold text-slate-400"><span class="bg-slate-100 px-1 rounded">E: {{ pret.etat_ecran_sortie[0] }}</span><span class="bg-slate-100 px-1 rounded">C: {{ pret.etat_clavier_sortie[0] }}</span></div></td>
+                    <td class="px-6 py-4">{% if pret.statut_dossier == 'En cours' %}<div class="text-blue-500 font-bold text-xs">En cours</div>{% else %}<div class="font-mono font-bold text-emerald-600">{{ pret.date_retour_reelle.strftime('%d/%m/%Y') }}</div>{% endif %}</td>
+                    <td class="px-6 py-4 text-right flex justify-end gap-2">
+                        <button onclick="document.getElementById('edit-pret-{{ pret.id }}').classList.remove('hidden')" class="text-slate-400 hover:text-blue-600"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
+                        <a href="{{ url_for('delete_pret', id=pret.id) }}" onclick="return confirm('Supprimer ce dossier ?')" class="text-slate-400 hover:text-red-600"><i data-lucide="trash-2" class="w-4 h-4"></i></a>
+                        {% if pret.statut_dossier == 'En cours' %}
+                        <button onclick="document.getElementById('retour-{{ pret.id }}').classList.remove('hidden')" class="bg-slate-900 text-white px-4 py-2 rounded-lg text-[10px] font-black uppercase hover:bg-emerald-600 transition shadow-md">Retour</button>
+                        {% endif %}
+                    </td>
+                </tr>
+
+                <!-- MODAL RETOUR (Avec Date) -->
+                <div id="retour-{{ pret.id }}" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center backdrop-blur-sm">
+                    <div class="bg-white p-6 rounded-2xl w-full max-w-sm m-4 shadow-2xl">
+                        <h4 class="font-black text-lg mb-4 text-center uppercase">Validation Retour</h4>
+                        <form action="{{ url_for('valider_retour', pret_id=pret.id) }}" method="POST" class="space-y-3">
+                            <div><label class="label-tiny">Date Retour Réelle</label><input type="datetime-local" name="custom_date_retour" class="input-field"></div>
+                            <div class="space-y-2"><div class="flex justify-between items-center text-xs font-bold"><label>État Écran</label><select name="etat_ecran_retour" class="border rounded p-1"><option>Bon</option><option>Moyen</option></select></div><div class="flex justify-between items-center text-xs font-bold"><label>État Clavier</label><select name="etat_clavier_retour" class="border rounded p-1"><option>Bon</option><option>Moyen</option></select></div><div class="flex justify-between items-center text-xs font-bold"><label>État Coque</label><select name="etat_coque_retour" class="border rounded p-1"><option>Bon</option><option>Moyen</option></select></div></div>
+                            <div class="flex gap-2 mt-6"><button type="button" onclick="document.getElementById('retour-{{ pret.id }}').classList.add('hidden')" class="flex-1 py-3 rounded-xl border border-slate-200 font-bold text-xs uppercase hover:bg-slate-50">Annuler</button><button type="submit" class="flex-1 bg-emerald-600 text-white py-3 rounded-xl font-bold text-xs uppercase hover:bg-emerald-700 shadow-lg">Confirmer</button></div>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<script>
+function toggleDate(show) { document.getElementById('date_div').classList.toggle('hidden', !show); }
+function filterTable() { let input = document.getElementById("searchInput").value.toUpperCase(); document.querySelectorAll(".pret-row").forEach(row => { row.style.display = row.innerText.toUpperCase().indexOf(input) > -1 ? "" : "none"; }); }
+function filterStatus(status) { document.querySelectorAll(".pret-row").forEach(row => { if (status === 'all') row.style.display = ""; else row.style.display = row.dataset.status === status ? "" : "none"; }); document.querySelectorAll('.filter-btn').forEach(b => { b.classList.remove('bg-slate-900', 'text-white'); b.classList.add('bg-white', 'text-slate-500'); }); event.target.classList.remove('bg-white', 'text-slate-500'); event.target.classList.add('bg-slate-900', 'text-white'); }
+</script>
+<style>.label-tiny { font-size: 10px; font-weight: 900; text-transform: uppercase; color: #94a3b8; letter-spacing: 0.1em; margin-bottom: 4px; display: block; } .input-field { width: 100%; background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 0.75rem; border-radius: 0.5rem; font-size: 0.875rem; font-weight: 700; outline: none; transition: all 0.2s; } .input-field:focus { border-color: #3b82f6; background-color: #fff; }</style>
+{% endblock %}

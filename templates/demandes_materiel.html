@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="flex flex-col lg:flex-row gap-8">
+    <!-- FORMULAIRE (Partie Ticket Copiée) -->
+    <div class="lg:w-1/3">
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 sticky top-24">
+            <h2 class="text-lg font-black mb-6 uppercase tracking-tight flex items-center gap-2"><i data-lucide="package-search" class="text-blue-600"></i> Demande de Matériel</h2>
+            <form method="POST" class="space-y-4">
+                <div>
+                    <label class="label-tiny">Utilisateur demandeur</label>
+                    <input type="text" name="utilisateur" class="input-field" placeholder="Qui demande ?" required>
+                </div>
+                <div>
+                    <label class="label-tiny">Service demandeur</label>
+                    <input type="text" name="service" class="input-field" placeholder="Ex: Comptabilité" required>
+                </div>
+                <div>
+                    <label class="label-tiny">Destinataire final</label>
+                    <input type="text" name="destinataire" class="input-field" placeholder="Pour qui ?" required>
+                </div>
+                <div>
+                    <label class="label-tiny">Lieu d'installation</label>
+                    <input type="text" name="service_installation" class="input-field" placeholder="Ex: Bureau A-12" required>
+                </div>
+                <button type="submit" class="w-full bg-slate-900 text-white font-black py-3 rounded-xl hover:bg-blue-600 transition shadow-lg text-xs uppercase tracking-widest">Soumettre la demande</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- LISTE DES DEMANDES -->
+    <div class="lg:w-2/3 space-y-4">
+        {% for d in demandes %}
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 hover:border-blue-200 transition group relative">
+            <div class="flex justify-between items-start mb-3">
+                <div class="flex gap-4">
+                    <div class="bg-blue-100 w-10 h-10 rounded-full flex items-center justify-center text-blue-600 font-bold text-sm">
+                        <i data-lucide="monitor"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-900">{{ d.destinataire }}</h3>
+                        <p class="text-xs text-slate-500 uppercase font-bold tracking-wide">Demandé par {{ d.utilisateur }} ({{ d.service }}) • {{ d.date_demande.strftime('%d/%m %H:%M') }}</p>
+                    </div>
+                </div>
+                <span class="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest {% if d.statut == 'Pas commencé' %}bg-orange-100 text-orange-600{% elif d.statut == 'En cours' %}bg-blue-100 text-blue-600{% else %}bg-emerald-100 text-emerald-600{% endif %}">
+                    {{ d.statut }}
+                </span>
+            </div>
+            
+            <div class="bg-slate-50 p-3 rounded-lg border border-slate-100 mb-3 text-xs">
+                <span class="font-black text-slate-400 uppercase text-[9px]">Lieu d'installation :</span> <span class="font-bold">{{ d.service_installation }}</span>
+            </div>
+
+            {% if d.statut != 'Fini' %}
+            <div class="flex gap-2 justify-end">
+                <a href="{{ url_for('update_mat_request_status', id=d.id, statut='En cours') }}" class="text-[10px] font-bold text-blue-600 hover:underline uppercase">Prendre</a>
+                <a href="{{ url_for('update_mat_request_status', id=d.id, statut='Fini') }}" class="text-[10px] font-bold text-emerald-600 hover:underline uppercase">Clôturer</a>
+            </div>
+            {% endif %}
+        </div>
+        {% else %}
+        <div class="bg-white p-10 rounded-2xl border-2 border-dashed border-slate-200 text-center">
+            <p class="text-slate-400 font-bold uppercase text-xs tracking-widest">Aucune demande de matériel</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+<style>
+.label-tiny { font-size: 10px; font-weight: 900; text-transform: uppercase; color: #94a3b8; letter-spacing: 0.1em; margin-bottom: 4px; display: block; } 
+.input-field { width: 100%; background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 0.75rem; border-radius: 0.5rem; font-size: 0.875rem; font-weight: 700; outline: none; transition: all 0.2s; } 
+.input-field:focus { border-color: #3b82f6; background-color: #fff; }
+</style>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="flex flex-col lg:flex-row gap-8">
+    <div class="lg:w-1/3">
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 sticky top-24">
+            <h2 class="text-lg font-black mb-6 uppercase tracking-tight flex items-center gap-2"><i data-lucide="plus-circle" class="text-blue-600"></i> Nouveau Ticket</h2>
+            <form method="POST" class="space-y-4">
+                <div><label class="label-tiny">Date Création (Optionnel)</label><input type="datetime-local" name="custom_date" class="input-field"></div>
+                <div class="grid grid-cols-2 gap-3"><input type="text" name="nom" class="input-field" placeholder="Nom" required><input type="text" name="prenom" class="input-field" placeholder="Prénom" required></div>
+                <select name="service" class="input-field" required>
+                    <option value="" disabled selected>Service...</option><option value="Accueil">Accueil</option><option value="Archipelle">Archipelle</option><option value="Cellule Parcours">Cellule Parcours</option><option value="CSD">CSD</option><option value="DAF">DAF</option><option value="DG">DG</option><option value="DRH">DRH</option><option value="EAM Draveil">EAM Draveil</option><option value="ESAT">ESAT</option><option value="Espace Loisirs">Espace Loisirs</option><option value="FH">FH</option><option value="FJ">FJ</option><option value="FV">FV</option><option value="Gite">Gite</option><option value="IME Corbeil">IME Corbeil</option><option value="Informatique">Informatique</option><option value="Magasin">Magasin</option><option value="MAS">MAS</option><option value="MAS Externat">MAS Externat</option><option value="MAS Inclusive">MAS Inclusive</option><option value="Patrimoine">Patrimoine</option><option value="Qualite">Qualite</option><option value="SACAT">SACAT</option><option value="SAMSAH">SAMSAH</option><option value="SAVIE">SAVIE</option><option value="Sécurité Incendie">Sécurité Incendie</option><option value="SESSAD Corbeil">SESSAD Corbeil</option><option value="SESSAD Créteil">SESSAD Créteil</option><option value="SESSAD TSA">SESSAD TSA</option><option value="SG">SG</option><option value="SRU">SRU</option><option value="Syndicat">Syndicat</option><option value="Technique">Technique</option><option value="TKITOI">TKITOI</option><option value="UEEA">UEEA</option><option value="UEMA">UEMA</option>
+                </select>
+                <select name="canal" class="input-field" required>
+                    <option value="" disabled selected>Canal...</option><option value="Bon">Bon</option><option value="Téléphone">Téléphone</option><option value="Mail">Mail</option><option value="Personne">Personne</option><option value="X.Richard">X.Richard</option><option value="M.Briois">M.Briois</option>
+                </select>
+                <textarea name="description" rows="4" class="input-field" placeholder="Description..." required></textarea>
+                <button type="submit" class="w-full bg-slate-900 text-white font-black py-3 rounded-xl hover:bg-blue-600 transition shadow-lg text-xs uppercase tracking-widest">Créer</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="lg:w-2/3 space-y-4">
+        {% for ticket in tickets %}
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 hover:border-blue-200 transition group relative">
+            <div class="absolute top-4 right-4 flex gap-2">
+                <button onclick="document.getElementById('edit-ticket-{{ ticket.id }}').classList.remove('hidden')" class="text-slate-400 hover:text-blue-600"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
+                <a href="{{ url_for('delete_ticket', id=ticket.id) }}" onclick="return confirm('Supprimer ?')" class="text-slate-400 hover:text-red-600"><i data-lucide="trash-2" class="w-4 h-4"></i></a>
+            </div>
+            <div class="flex gap-4 mb-3">
+                <div class="bg-slate-100 w-10 h-10 rounded-full flex items-center justify-center text-slate-500 font-bold text-sm">{{ ticket.nom[0] }}{{ ticket.prenom[0] }}</div>
+                <div><h3 class="font-bold text-slate-900">{{ ticket.nom }} {{ ticket.prenom }}</h3><p class="text-xs text-slate-500 uppercase font-bold tracking-wide">{{ ticket.service }} • {{ ticket.date_creation.strftime('%d/%m %H:%M') }}</p></div>
+            </div>
+            <p class="text-sm text-slate-600 font-medium bg-slate-50 p-3 rounded-lg border border-slate-100 mb-3">{{ ticket.description }}</p>
+            <div class="flex justify-between items-center">
+                <span class="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest {% if ticket.statut == 'Pas commencé' %}bg-red-100 text-red-600{% elif ticket.statut == 'En cours' %}bg-blue-100 text-blue-600{% elif ticket.statut == 'Refusé' %}bg-slate-100 text-slate-500{% else %}bg-emerald-100 text-emerald-600{% endif %}">{{ ticket.statut }}</span>
+                {% if ticket.statut != 'Fini' and ticket.statut != 'Refusé' %}
+                <div class="flex gap-2">
+                    <a href="{{ url_for('update_ticket_status', id=ticket.id, statut='En cours') }}" class="text-[10px] font-bold text-blue-600 hover:underline uppercase">Prendre</a>
+                    <a href="{{ url_for('update_ticket_status', id=ticket.id, statut='Fini') }}" class="text-[10px] font-bold text-emerald-600 hover:underline uppercase">Terminer</a>
+                    <a href="{{ url_for('update_ticket_status', id=ticket.id, statut='Refusé') }}" class="text-[10px] font-bold text-slate-400 hover:underline uppercase">Refuser</a>
+                </div>
+                {% endif %}
+            </div>
+            <div id="edit-ticket-{{ ticket.id }}" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center backdrop-blur-sm">
+                <div class="bg-white p-6 rounded-2xl w-full max-w-lg m-4 shadow-2xl">
+                    <h4 class="font-black text-lg mb-4 uppercase">Modifier Ticket #{{ ticket.id }}</h4>
+                    <form action="{{ url_for('edit_ticket', id=ticket.id) }}" method="POST" class="space-y-3">
+                        <div><label class="label-tiny">Statut</label><select name="new_statut" class="input-field"><option value="Pas commencé" {% if ticket.statut=='Pas commencé' %}selected{% endif %}>Pas commencé</option><option value="En cours" {% if ticket.statut=='En cours' %}selected{% endif %}>En cours</option><option value="Fini" {% if ticket.statut=='Fini' %}selected{% endif %}>Fini</option><option value="Refusé" {% if ticket.statut=='Refusé' %}selected{% endif %}>Refusé</option></select></div>
+                        <textarea name="description" rows="4" class="input-field">{{ ticket.description }}</textarea>
+                        <div class="flex gap-2 mt-4"><button type="button" onclick="document.getElementById('edit-ticket-{{ ticket.id }}').classList.add('hidden')" class="flex-1 py-3 border rounded-xl font-bold text-xs uppercase hover:bg-slate-50">Annuler</button><button type="submit" class="flex-1 bg-blue-600 text-white rounded-xl font-bold text-xs uppercase hover:bg-blue-700">Enregistrer</button></div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+<style>.label-tiny { font-size: 10px; font-weight: 900; text-transform: uppercase; color: #94a3b8; letter-spacing: 0.1em; margin-bottom: 4px; display: block; } .input-field { width: 100%; background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 0.75rem; border-radius: 0.5rem; font-size: 0.875rem; font-weight: 700; outline: none; transition: all 0.2s; } .input-field:focus { border-color: #3b82f6; background-color: #fff; }</style>
+{% endblock %}

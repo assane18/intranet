@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-4 gap-6 h-[calc(100vh-140px)]">
+    <!-- COLONNE GAUCHE : KPI & GRAPHIQUE -->
+    <div class="lg:col-span-3 flex flex-col gap-6 overflow-y-auto pr-2 custom-scroll">
+        <div class="flex justify-between items-end">
+            <div>
+                <h1 class="text-3xl font-black text-slate-900 uppercase tracking-tight">Vue d'ensemble</h1>
+                <div class="anim-greeting text-slate-500 font-bold text-sm mt-1 flex items-center gap-2">
+                    <span class="text-xl">👋</span> Bonjour <span class="text-blue-600">{{ current_user.fullname }}</span> !
+                </div>
+            </div>
+            <div class="bg-white px-6 py-3 rounded-xl border border-slate-200 shadow-sm text-sm font-bold text-slate-600 capitalize" id="liveClock">
+                --
+            </div>
+        </div>
+
+        <!-- KPI -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <a href="{{ url_for('tickets') }}" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex justify-between items-center group hover:border-orange-300 transition">
+                <div><p class="text-3xl font-black text-slate-900">{{ stats.nouveau }}</p><p class="text-xs font-black text-slate-400 uppercase tracking-wider group-hover:text-orange-600">Tickets Nouveaux</p></div>
+                <div class="p-3 bg-orange-100 text-orange-600 rounded-xl"><i data-lucide="inbox" class="w-6 h-6"></i></div>
+            </a>
+            <a href="{{ url_for('inventaire') }}" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex justify-between items-center group hover:border-emerald-300 transition">
+                <div><p class="text-3xl font-black text-slate-900">{{ stats.stock }}</p><p class="text-xs font-black text-slate-400 uppercase tracking-wider group-hover:text-emerald-600">Stock Dispo</p></div>
+                <div class="p-3 bg-emerald-100 text-emerald-600 rounded-xl"><i data-lucide="package-check" class="w-6 h-6"></i></div>
+            </a>
+            <a href="{{ url_for('prets') }}" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex justify-between items-center group hover:border-blue-300 transition">
+                <div><p class="text-3xl font-black text-slate-900">{{ stats.prets }}</p><p class="text-xs font-black text-slate-400 uppercase tracking-wider group-hover:text-blue-600">Matériel Sorti</p></div>
+                <div class="p-3 bg-blue-100 text-blue-600 rounded-xl"><i data-lucide="arrow-right-left" class="w-6 h-6"></i></div>
+            </a>
+        </div>
+
+        <!-- GRAPHIQUE & TABLES -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex flex-col items-center justify-center">
+                <h3 class="text-xs font-black text-slate-400 uppercase mb-4">Répartition Tickets</h3>
+                <div class="w-32 h-32"><canvas id="ticketChart"></canvas></div>
+            </div>
+            
+            <div class="md:col-span-2 space-y-6">
+                 <!-- DERNIERS TICKETS -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="bg-slate-50 px-6 py-3 border-b border-slate-100 font-black text-xs uppercase text-slate-500">Derniers Tickets</div>
+                    <table class="w-full text-xs text-left">
+                        {% for t in tickets %}
+                        <tr class="border-b border-slate-50 hover:bg-slate-50"><td class="px-6 py-3 font-bold">{{ t.nom }}</td><td class="px-6 py-3 text-slate-500 truncate max-w-[100px]">{{ t.description }}</td><td class="px-6 py-3 text-right"><span class="px-2 py-1 rounded bg-slate-100 text-[9px] font-bold">{{ t.statut }}</span></td></tr>
+                        {% endfor %}
+                    </table>
+                </div>
+
+                <!-- DERNIERS MOUVEMENTS MATÉRIEL -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="bg-slate-50 px-6 py-3 border-b border-slate-100 flex justify-between items-center">
+                        <span class="font-black text-xs uppercase text-emerald-600">Mouvements Matériel</span>
+                        <a href="{{ url_for('prets') }}" class="text-[9px] font-bold text-slate-400 hover:text-emerald-600 uppercase">Voir tout</a>
+                    </div>
+                    <table class="w-full text-xs text-left">
+                        {% for p in prets %}
+                        <tr class="border-b border-slate-50 hover:bg-slate-50">
+                            <td class="px-6 py-3 font-mono text-slate-400">{{ p.date_sortie.strftime('%d/%m') }}</td>
+                            <td class="px-6 py-3 font-bold">{{ p.nom_emprunteur }}</td>
+                            <td class="px-6 py-3 text-slate-500">{{ p.materiel.modele }}</td>
+                            <td class="px-6 py-3 text-right">
+                                {% if p.statut_dossier == 'En cours' %}
+                                    <span class="text-blue-500 font-black">SORTIE</span>
+                                {% else %}
+                                    <span class="text-emerald-500 font-black">RETOUR</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="p-4 text-center text-slate-400 italic">Aucun mouvement récent</td></tr>
+                        {% endfor %}
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- COLONNE DROITE : CHAT TEAM -->
+    <div class="lg:col-span-1 bg-white rounded-2xl shadow-lg border border-slate-200 flex flex-col h-full overflow-hidden">
+        <div class="bg-slate-900 text-white p-4 flex justify-between items-center">
+            <h3 class="font-black uppercase text-xs tracking-widest flex items-center gap-2"><i data-lucide="message-circle" class="w-4 h-4"></i> Team Chat</h3>
+            <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
+        </div>
+        <div id="chatBox" class="flex-grow p-4 overflow-y-auto space-y-3 bg-slate-50 text-xs"></div>
+        <div class="p-3 bg-white border-t border-slate-200">
+            <form id="chatForm" class="flex gap-2">
+                <input type="text" id="msgInput" class="w-full bg-slate-100 border-none rounded-lg px-3 py-2 text-xs font-bold focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Message..." autocomplete="off">
+                <button type="submit" class="bg-blue-600 text-white p-2 rounded-lg hover:bg-blue-700 transition"><i data-lucide="send" class="w-4 h-4"></i></button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    setInterval(() => { const d = new Date(); document.getElementById('liveClock').innerText = d.toLocaleDateString('fr-FR', {weekday:'short', day:'numeric', month:'short'}) + ' ' + d.toLocaleTimeString(); }, 1000);
+    new Chart(document.getElementById('ticketChart'), { type: 'doughnut', data: { labels: ['Nouveau', 'En cours', 'Fini', 'Refusé'], datasets: [{ data: [{{ stats.nouveau }}, {{ stats.encours }}, {{ stats.fini }}, {{ stats.refuse }}], backgroundColor: ['#f87171', '#60a5fa', '#34d399', '#cbd5e1'], borderWidth: 0 }] }, options: { plugins: { legend: { display: false } }, cutout: '70%' } });
+    const chatBox = document.getElementById('chatBox');
+    const loadMessages = async () => { const res = await fetch('/api/messages'); const msgs = await res.json(); chatBox.innerHTML = msgs.map(m => `<div class="flex flex-col ${m.is_me ? 'items-end' : 'items-start'}"><div class="flex items-center gap-2 mb-1"><span class="font-black text-[10px] text-slate-400 uppercase">${m.user}</span><span class="text-[9px] text-slate-300">${m.time}</span></div><div class="${m.is_me ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-700'} px-3 py-2 rounded-xl rounded-tr-none max-w-[80%] shadow-sm font-medium">${m.content}</div></div>`).join(''); chatBox.scrollTop = chatBox.scrollHeight; };
+    document.getElementById('chatForm').addEventListener('submit', async (e) => { e.preventDefault(); const inp = document.getElementById('msgInput'); if(!inp.value.trim()) return; await fetch('/api/messages', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({content: inp.value}) }); inp.value = ''; loadMessages(); });
+    setInterval(loadMessages, 5000); loadMessages();
+</script>
+{% endblock %}
